@@ -41,6 +41,8 @@ typedef struct {
 
 UsageRecord history[MAX_HISTORY];
 int history_count = 0;
+void cancelToasting(ToasterState *t, UsageRecord history[], int *historyCount, int maxHistory);
+void displayUsageHistory(const UsageRecord history[], int historyCount, int powerWatts);
 
 void initToaster(ToasterState *t, const char *name, int watts){
     // Need to set name, power_watts, default mode (MODE_STANDBY), and program (PROG_NORMAL)
@@ -61,7 +63,7 @@ void initToaster(ToasterState *t, const char *name, int watts){
     t->safety_message[0] = '\0';
 }
 
-init checkSafetyConditions(ToasterState *t){
+int checkSafetyConditions(ToasterState *t){
     // If cycles_since_clean >= 5, set crumb_tray_full = 1
     // If crumb_tray_full == 1, set is_safe = 0, copy message to the safety_message
     // If bread_present == 0, then set is_safe = 0, copy "Cannot start: No bread loaded in slots" to safety_message
@@ -148,3 +150,112 @@ void simulateOneSecond(ToasterState *t, UsageRecord hist[], int *histCount, int 
         printf("Remaining time: %d seconds\n", t->remaining_time);
     }
 }
+
+// =====================================================
+// Function: cancelToasting
+// Purpose:  Stop toasting when cancelled and save record
+// =====================================================
+void cancelToasting(ToasterState *t, UsageRecord history[], int *historyCount, int maxHistory) {
+    // Only allow cancellation while toasting
+    if (t->mode != MODE_TOASTING) {
+        printf("[INFO] No active toasting process to cancel.\n");
+        return;
+    }
+
+    // Update state and reset remaining time
+    t->mode = MODE_CANCELLED;
+    t->remaining_time = 0;
+
+    // Calculate elapsed time
+    int elapsed_time = t->initial_duration - t->remaining_time;
+
+    // Save to history if valid and there is space
+    if (elapsed_time > 0 && *historyCount < maxHistory) {
+        strcpy(history[*historyCount].mode_name, t->program_name);
+        history[*historyCount].browning_level = t->browning_level;
+        history[*historyCount].duration_seconds = elapsed_time;
+        (*historyCount)++;
+    }
+
+    printf("\n  Cycle Cancelled by User! Toast Popped Up.\n\n");
+}
+
+void displayUsageHistory(const UsageRecord history[], int historyCount, int powerWatts) {
+    printf("\n\n");
+    printf("=================================================================\n");
+    printf("                   USAGE HISTORY & STATISTICS                    \n");
+    printf("=================================================================\n");
+
+    if (historyCount == 0) {
+        printf("         No records found. Complete a toasting cycle first.\n");
+        printf("=================================================================\n\n");
+        return;
+    }
+
+    printf("  No.   Program Name        Level    Duration (seconds)\n");
+    printf("©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤\n");
+
+    long long total_seconds = 0;
+    for (int i = 0; i < historyCount; i++) {
+        printf("  %-3d   %-18s   %3d         %4d\n",
+               i + 1,
+               history[i].mode_name,
+               history[i].browning_level,
+               history[i].duration_seconds);
+        total_seconds += history[i].duration_seconds;
+    }
+
+    // Calculate energy consumption
+    double watt_hours = (powerWatts * total_seconds) / 3600.0;
+    double kilowatt_hours = watt_hours / 1000.0;
+
+    printf("©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤\n");
+    printf("  Total Time:      %lld seconds\n", total_seconds);
+    printf("  Total Energy:    %.2f Wh / %.5f kWh\n", watt_hours, kilowatt_hours);
+    printf("=================================================================\n\n");
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
