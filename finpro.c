@@ -46,6 +46,19 @@ void initToaster(ToasterState *t, const char *name, int watts){
     // Need to set name, power_watts, default mode (MODE_STANDBY), and program (PROG_NORMAL)
     // Set the default browning_level (1-6), initial_duration, and remaining_time
     // Set the bread_present = 0, crumb_tray_full = 0, cycles_since_cloean = 0, is_safe = 1, empy safety_message
+    strcpy(t->name, name);
+    t->power_watts = watts;
+    t->mode = MODE_STANDBY;
+    t->program = PROG_NORMAL;
+    strcpy(t->program_name, "Normal");
+    t->browning_level = 3;
+    t->initial_duration = 95;
+    t->remaining_time = 95;
+    t->bread_present = 0;
+    t->crumb_tray_full = 0;
+    t->cycles_since_clean = 0;
+    t->is_safe = 1;
+    t->safety_message[0] = '\0';
 }
 
 init checkSafetyConditions(ToasterState *t){
@@ -53,5 +66,40 @@ init checkSafetyConditions(ToasterState *t){
     // If crumb_tray_full == 1, set is_safe = 0, copy message to the safety_message
     // If bread_present == 0, then set is_safe = 0, copy "Cannot start: No bread loaded in slots" to safety_message
     // Default case -> set is_safe = 1, clear safety_message, return 1
-    return 0;
+if (t->cycles_since_clean >= 5) {
+        t->crumb_tray_full = 1;
+    }
+
+    if (t->crumb_tray_full == 1) {
+        t->is_safe = 0;
+        strcpy(t->safety_message, "Cannot start: Crumb tray full! Empty tray first.");
+        return 0;
+    }
+
+    if (t->bread_present == 0) {
+        t->is_safe = 0;
+        strcpy(t->safety_message, "Cannot start: No bread loaded in slots!");
+        return 0;
+    }
+
+    t->is_safe = 1;
+    t->safety_message[0] = '\0';
+    return 1;
+}
+
+void pressLeverDown(ToasterState *t) {
+    if (!checkSafetyConditions(t)) {
+        t->mode = MODE_SAFETY_HALT;
+        printf("[SAFETY HALT] %s\n", t->safety_message);
+        return;
+    }
+
+    t->mode = MODE_TOASTING;
+    t->remaining_time = t->initial_duration;
+    t->cycles_since_clean++;
+    if (t->cycles_since_clean >= 5) {
+        t->crumb_tray_full = 1;
+    }
+    printf("Toasting Started... (%s, Level %d, %ds)\n",
+           t->program_name, t->browning_level, t->remaining_time);
 }
