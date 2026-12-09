@@ -103,3 +103,48 @@ void pressLeverDown(ToasterState *t) {
     printf("Toasting Started... (%s, Level %d, %ds)\n",
            t->program_name, t->browning_level, t->remaining_time);
 }
+
+void setBrowningLevel(ToasterState *t, int level) {
+    if (level < 1 || level > 6) {
+        printf("Invalid Browning input! Range: 1-6\n");
+        return;
+    }
+    t->browning_level = level;
+    t->initial_duration = calculateDuration(t);
+    t->remaining_time = t->initial_duration;
+    printf("Browning level set to %d (%ds)\n", t->browning_level, t->initial_duration);
+}
+
+void setToastProgram(ToasterState *t, ToastProgram prog, const char programNames[][20]) {
+    if (prog < PROG_NORMAL || prog > PROG_REHEAT) {
+        printf("Invalid program! Range: 0-2\n");
+        return;
+    }
+    t->program = prog;
+    strcpy(t->program_name, programNames[prog]);
+    t->initial_duration = calculateDuration(t);
+    t->remaining_time = t->initial_duration;
+    printf("Program set to %s (%ds)\n", t->program_name, t->initial_duration);
+}
+
+void simulateOneSecond(ToasterState *t, UsageRecord hist[], int *histCount, int maxHist) {
+    if (t->mode != MODE_TOASTING) {
+        printf("Not currently toasting.\n");
+        return;
+    }
+
+    t->remaining_time--;
+    if (t->remaining_time <= 0) {
+        t->remaining_time = 0;
+        t->mode = MODE_FINISHED;
+        if (*histCount < maxHist) {
+            strcpy(hist[*histCount].mode_name, t->program_name);
+            hist[*histCount].browning_level = t->browning_level;
+            hist[*histCount].duration_seconds = t->initial_duration;
+            (*histCount)++;
+        }
+        printf("Pop-Up! Toast Ready!\n");
+    } else {
+        printf("Remaining time: %d seconds\n", t->remaining_time);
+    }
+}
