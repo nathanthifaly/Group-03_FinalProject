@@ -247,3 +247,151 @@ void displayUsageHistory(const UsageRecord history[], int historyCount, int powe
     printf("  Total Energy:    %.2f Wh / %.5f kWh\n", watt_hours, kilowatt_hours);
     printf("=================================================================\n\n");
 }
+
+// ==========================================
+// UI Interface - Mairysya Pradiptah Puteri Wildan
+// ==========================================
+
+int getValidatedChoice(int min, int max) {
+    int choice;
+    char extra;
+    while (1) {
+        printf("Enter choice (%d-%d): ", min, max);
+        if (scanf("%d%c", &choice, &extra) != 2 || extra != '\n') {
+            while (getchar() != '\n');
+            printf("Invalid input! Range: %d-%d\n", min, max);
+        } else if (choice < min || choice > max) {
+            printf("Invalid input! Range: %d-%d\n", min, max);
+        } else {
+            return choice;
+        }
+    }
+}
+
+void displayControlPanel(const ToasterState *t) {
+    const char *modeStr;
+    switch (t->mode) {
+        case MODE_STANDBY:     modeStr = "STANDBY"; break;
+        case MODE_TOASTING:    modeStr = "TOASTING"; break;
+        case MODE_FINISHED:    modeStr = "FINISHED"; break;
+        case MODE_CANCELLED:   modeStr = "CANCELLED"; break;
+        case MODE_SAFETY_HALT: modeStr = "SAFETY HALT"; break;
+        default:               modeStr = "UNKNOWN"; break;
+    }
+
+    printf("\n========================================\n");
+    printf(" %s (%dW) | State: [%s]\n", t->name, t->power_watts, modeStr);
+    printf("========================================\n");
+    printf(" Bread Status  : %s\n", t->bread_present ? "[YES]" : "[NO]");
+    printf(" Crumb Tray    : %s (Cycles: %d/5)\n", t->crumb_tray_full ? "[FULL]" : "[CLEAN]", t->cycles_since_clean);
+    printf(" Program       : %s\n", t->program_name);
+    printf(" Browning Lvl  : %d / 6\n", t->browning_level);
+    printf(" Duration      : %ds (Remaining: %ds)\n", t->initial_duration, t->remaining_time);
+    printf("----------------------------------------\n");
+
+    if (t->mode == MODE_SAFETY_HALT) {
+        printf(" [SAFETY HALT] %s\n", t->safety_message);
+        printf("----------------------------------------\n");
+    }
+
+    printf(" Available Actions:\n");
+    switch (t->mode) {
+        case MODE_STANDBY:
+            printf(" 1. Insert / Remove Bread\n");
+            printf(" 2. Empty Crumb Tray\n");
+            printf(" 3. Set Browning Level (1-6)\n");
+            printf(" 4. Select Mode (Normal / Defrost / Reheat)\n");
+            printf(" 5. Press Lever Down (Start)\n");
+            printf(" 6. View Usage History\n");
+            printf(" 7. Turn Off Appliance\n");
+            break;
+
+        case MODE_TOASTING:
+            printf(" 1. Run One Second (Step)\n");
+            printf(" 2. Press Cancel Button\n");
+            break;
+
+        case MODE_FINISHED:
+        case MODE_CANCELLED:
+            printf(" 1. Acknowledge & Return to Standby\n");
+            break;
+
+        case MODE_SAFETY_HALT:
+            printf(" 1. Empty Crumb Tray\n");
+            printf(" 2. Acknowledge & Return to Standby\n");
+            break;
+    }
+    printf("========================================\n");
+}
+
+int main() {
+    ToasterState toaster;
+    UsageRecord history[MAX_HISTORY];
+    int history_count = 0;
+    const char programNames[3][20] = {"Normal", "Defrost", "Reheat"};
+    int running = 1;
+
+    initToaster(&toaster, "Smart Electronic Toaster", 900);
+
+    while (running) {
+        displayControlPanel(&toaster);
+
+        if (toaster.mode == MODE_STANDBY) {
+            int choice = getValidatedChoice(1, 7);
+            switch (choice) {
+                case 1:
+                    toaster.bread_present = !toaster.bread_present;
+                    printf("Bread status updated: %s\n", toaster.bread_present ? "[YES]" : "[NO]");
+                    break;
+                case 2:
+                    toaster.crumb_tray_full = 0;
+                    toaster.cycles_since_clean = 0;
+                    printf("Crumb tray emptied: [CLEAN]\n");
+                    break;
+                case 3: {
+                    printf("Select Browning Level:\n");
+                    int lvl = getValidatedChoice(1, 6);
+                    setBrowningLevel(&toaster, lvl);
+                    break;
+                }
+                case 4: {
+                    printf("1. Normal | 2. Defrost | 3. Reheat\n");
+                    int prog = getValidatedChoice(1, 3);
+                    setToastProgram(&toaster, (ToastProgram)(prog - 1), programNames);
+                    break;
+                }
+                case 5:
+                    pressLeverDown(&toaster);
+                    break;
+                case 6:
+                    displayUsageHistory(history, history_count, toaster.power_watts);
+                    break;
+                case 7:
+                    printf("Powering off. Goodbye!\n");
+                    running = 0;
+                    break;
+            }
+        } else if (toaster.mode == MODE_TOASTING) {
+            int choice = getValidatedChoice(1, 2);
+            if (choice == 1) {
+                simulateOneSecond(&toaster, history, &history_count, MAX_HISTORY);
+            } else {
+                cancelToasting(&toaster, history, &history_count, MAX_HISTORY);
+            }
+        } else if (toaster.mode == MODE_SAFETY_HALT) {
+            int choice = getValidatedChoice(1, 2);
+            if (choice == 1) {
+                toaster.crumb_tray_full = 0;
+                toaster.cycles_since_clean = 0;
+                printf("Crumb tray emptied: [CLEAN]\n");
+            }
+            toaster.mode = MODE_STANDBY;
+            toaster.safety_message[0] = '\0';
+        } else {
+            getValidatedChoice(1, 1);
+            toaster.mode = MODE_STANDBY;
+        }
+    }
+
+    return 0;
+}
