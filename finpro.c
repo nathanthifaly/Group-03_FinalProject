@@ -193,24 +193,15 @@ void cancelToasting(ToasterState *t, UsageRecord history[], int *historyCount, i
         return;
     }
 
-<<<<<<< HEAD
-=======
     int elapsed_time = t->initial_duration - t->remaining_time;
     if (elapsed_time < 0) {
         elapsed_time = 0;
     }
 
->>>>>>> 1fb237f (Revised some of the codes)
     // Update state and reset remaining time
     t->mode = MODE_CANCELLED;
     t->remaining_time = 0;
 
-<<<<<<< HEAD
-    // Calculate elapsed time
-    int elapsed_time = t->initial_duration - t->remaining_time;
-
-=======
->>>>>>> 1fb237f (Revised some of the codes)
     // Save to history if valid and there is space
     if (elapsed_time > 0 && *historyCount < maxHistory) {
         strcpy(history[*historyCount].mode_name, t->program_name);
@@ -235,11 +226,7 @@ void displayUsageHistory(const UsageRecord history[], int historyCount, int powe
     }
 
     printf("  No.   Program Name        Level    Duration (seconds)\n");
-<<<<<<< HEAD
-    printf("©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤\n");
-=======
     printf("-----------------------------------------------------------------\n");
->>>>>>> 1fb237f (Revised some of the codes)
 
     long long total_seconds = 0;
     for (int i = 0; i < historyCount; i++) {
@@ -255,61 +242,8 @@ void displayUsageHistory(const UsageRecord history[], int historyCount, int powe
     double watt_hours = (powerWatts * total_seconds) / 3600.0;
     double kilowatt_hours = watt_hours / 1000.0;
 
-<<<<<<< HEAD
-    printf("©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤\n");
-    printf("  Total Time:      %lld seconds\n", total_seconds);
-    printf("  Total Energy:    %.2f Wh / %.5f kWh\n", watt_hours, kilowatt_hours);
-    printf("=================================================================\n\n");
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-=======
     printf("-----------------------------------------------------------------\n");
     printf("  Total Time:      %lld seconds\n", total_seconds);
     printf("  Total Energy:    %.2f Wh / %.5f kWh\n", watt_hours, kilowatt_hours);
     printf("=================================================================\n\n");
 }
->>>>>>> 1fb237f (Revised some of the codes)
